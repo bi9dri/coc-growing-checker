@@ -25,13 +25,13 @@
     "@radix-ui/react-tooltip": "1.4.1",
     "bcdice": "4.10.0",
     "clsx": "2.1.1",
-    "lucide-react": "1.72.0",
+    "lucide-react": "1.77.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "tailwind-merge": "3.7.0"
+    "tailwind-merge": "3.7.1"
   },
   "devDependencies": {
-    "@mizchi/mutator": "0.4.5",
+    "@mizchi/mutator": "0.5.3",
     "@playwright/test": "1.65.1",
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "26.6.6",
@@ -45,7 +45,7 @@
     "typescript": "7.0.2",
     "vite": "catalog:",
     "vite-plus": "catalog:",
-    "wrangler": "4.162.0"
+    "wrangler": "4.166.0"
   },
-  "packageManager": "pnpm@12.20.0"
+  "packageManager": "pnpm@12.23.0"
 }
