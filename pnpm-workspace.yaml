@@ -3,8 +3,8 @@ allowBuilds:
   esbuild: true
   workerd: true
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@1.6.0
-  vite-plus: 1.6.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
+  vite-plus: 1.8.0
 minimumReleaseAgeExclude:
   - "@mizchi/mutator-core@0.4.5"
   - "@mizchi/mutator-jest@0.4.5"
