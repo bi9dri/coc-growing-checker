@@ -6,6 +6,7 @@ import type { CharacterCandidates, SkillEntry } from "../domain/growth/collectCa
 import { formatCharacterExport } from "../domain/growth/formatExport.ts";
 import {
   type SkillGrowth,
+  clearSkillGrowth,
   getTransferGroup,
   isSkillEligibleForSanityRecovery,
   isTransferableSkill,
@@ -114,11 +115,26 @@ export function CharacterGrowthView({
 
   const handleValueChange = (skillName: string, rawValue: number) => {
     const clamped = Math.max(1, Math.min(99, Number.isFinite(rawValue) ? rawValue : 1));
-    onUpdateCandidates(
-      character.candidates.map((c) =>
-        c.skillName === skillName ? { ...c, skillValue: clamped } : c,
-      ),
+    const target = character.candidates.find((c) => c.skillName === skillName);
+    if (!target || target.skillValue === clamped) return;
+
+    const updatedCandidates = character.candidates.map((c) =>
+      c.skillName === skillName ? { ...c, skillValue: clamped } : c,
     );
+    const updatedKnownSkills = character.knownSkills.map((s) =>
+      s.skillName === skillName ? { ...s, skillValue: clamped } : s,
+    );
+    onUpdateCandidates(updatedCandidates);
+
+    if (growths.size > 0) {
+      const results = clearSkillGrowth(
+        { ...character, candidates: updatedCandidates, knownSkills: updatedKnownSkills },
+        skillName,
+        growthSettings,
+        growths,
+      );
+      updateGrowths(toGrowthMap(results));
+    }
   };
 
   const handleDelete = (skillName: string) => {

@@ -4,6 +4,7 @@ import type { DiceRoller } from "../dice/types.ts";
 import { type GrowthSettings, defaultGrowthSettings } from "../settings.ts";
 import type { CharacterCandidates, SkillEntry } from "./collectCandidates.ts";
 import {
+  clearSkillGrowth,
   getTransferGroup,
   isTransferableSkill,
   rollExperienceChecks,
@@ -604,6 +605,194 @@ describe("rollGrowth: 専門分野：転換可能な技能", () => {
         growth: { total: 6 },
         sanityRecovery: { total: 5 },
       });
+    });
+  });
+
+  describe("clearSkillGrowth", () => {
+    test("対象技能の成長結果を削除し他技能の成長結果を保持する", () => {
+      const char = character([skill("目星", 80), skill("聞き耳", 40)]);
+      const initial = new Map([
+        [
+          "目星",
+          {
+            skillName: "目星",
+            baseSkill: "目星",
+            source: "experience" as const,
+            before: 65,
+            after: 69,
+            check: { roll: { total: 74, text: "(1D100) ＞ 74" }, passed: true },
+            growth: { total: 4, text: "(1D10) ＞ 4" },
+            transferBonus: 0,
+          },
+        ],
+        [
+          "聞き耳",
+          {
+            skillName: "聞き耳",
+            baseSkill: "聞き耳",
+            source: "experience" as const,
+            before: 40,
+            after: 45,
+            check: { roll: { total: 88, text: "(1D100) ＞ 88" }, passed: true },
+            growth: { total: 5, text: "(1D10) ＞ 5" },
+            transferBonus: 0,
+          },
+        ],
+      ]);
+
+      const res = clearSkillGrowth(char, "目星", settings7(), initial);
+      expect(res.find((g) => g.skillName === "目星")).toBeUndefined();
+      expect(res.find((g) => g.skillName === "聞き耳")).toEqual(initial.get("聞き耳"));
+    });
+
+    test("波及元技能をクリアすると依存していた同分野の波及ボーナスも取り消される", () => {
+      const char = character(
+        [skill("射撃（拳銃）", 55), skill("射撃（ライフル）", 20)],
+        [skill("射撃（散弾銃）", 30)],
+      );
+      const initial = new Map([
+        [
+          "射撃（拳銃）",
+          {
+            skillName: "射撃（拳銃）",
+            baseSkill: "射撃",
+            specialization: "拳銃",
+            source: "experience" as const,
+            before: 45,
+            after: 51,
+            growth: { total: 6, text: "(1D10) ＞ 6" },
+            transferBonus: 0,
+          },
+        ],
+        [
+          "射撃（ライフル）",
+          {
+            skillName: "射撃（ライフル）",
+            baseSkill: "射撃",
+            specialization: "ライフル",
+            source: "experience" as const,
+            before: 20,
+            after: 35,
+            growth: { total: 5, text: "(1D10) ＞ 5" },
+            transferBonus: 10,
+          },
+        ],
+        [
+          "射撃（散弾銃）",
+          {
+            skillName: "射撃（散弾銃）",
+            baseSkill: "射撃",
+            specialization: "散弾銃",
+            source: "transfer" as const,
+            before: 30,
+            after: 40,
+            transferBonus: 10,
+          },
+        ],
+      ]);
+
+      const res = clearSkillGrowth(
+        char,
+        "射撃（拳銃）",
+        settings7({ transferableSkills: true }),
+        initial,
+      );
+      expect(res.find((g) => g.skillName === "射撃（拳銃）")).toBeUndefined();
+      expect(res.find((g) => g.skillName === "射撃（ライフル）")).toMatchObject({
+        before: 20,
+        after: 25,
+        transferBonus: 0,
+      });
+      expect(res.find((g) => g.skillName === "射撃（散弾銃）")).toBeUndefined();
+    });
+
+    test("波及先技能の現在値更新後にクリアすると更新後の現在値で波及ボーナスが再計算される", () => {
+      const char = character([skill("射撃（拳銃）", 45), skill("射撃（ライフル）", 85)]);
+      const initial = new Map([
+        [
+          "射撃（拳銃）",
+          {
+            skillName: "射撃（拳銃）",
+            baseSkill: "射撃",
+            specialization: "拳銃",
+            source: "experience" as const,
+            before: 45,
+            after: 51,
+            growth: { total: 6, text: "(1D10) ＞ 6" },
+            transferBonus: 0,
+          },
+        ],
+        [
+          "射撃（ライフル）",
+          {
+            skillName: "射撃（ライフル）",
+            baseSkill: "射撃",
+            specialization: "ライフル",
+            source: "experience" as const,
+            before: 20,
+            after: 35,
+            growth: { total: 5, text: "(1D10) ＞ 5" },
+            transferBonus: 10,
+          },
+        ],
+      ]);
+
+      const res = clearSkillGrowth(
+        char,
+        "射撃（ライフル）",
+        settings7({ transferableSkills: true }),
+        initial,
+      );
+      expect(res.find((g) => g.skillName === "射撃（ライフル）")).toMatchObject({
+        source: "transfer",
+        before: 85,
+        after: 90,
+        transferBonus: 5,
+      });
+    });
+
+    test("転換可能ルールOFFでも波及のみのエントリはクリア時に除去される", () => {
+      const char = character([skill("射撃（拳銃）", 55)], [skill("射撃（散弾銃）", 30)]);
+      const initial = new Map([
+        [
+          "射撃（拳銃）",
+          {
+            skillName: "射撃（拳銃）",
+            baseSkill: "射撃",
+            specialization: "拳銃",
+            source: "experience" as const,
+            before: 45,
+            after: 51,
+            growth: { total: 6, text: "(1D10) ＞ 6" },
+            transferBonus: 0,
+          },
+        ],
+        [
+          "射撃（散弾銃）",
+          {
+            skillName: "射撃（散弾銃）",
+            baseSkill: "射撃",
+            specialization: "散弾銃",
+            source: "transfer" as const,
+            before: 30,
+            after: 40,
+            transferBonus: 10,
+          },
+        ],
+      ]);
+
+      const res = clearSkillGrowth(
+        char,
+        "射撃（拳銃）",
+        settings7({ transferableSkills: false }),
+        initial,
+      );
+      expect(res).toEqual([]);
+    });
+
+    test("成長結果が空のときは空配列を返す", () => {
+      const char = character([skill("目星", 80)]);
+      expect(clearSkillGrowth(char, "目星", settings7(), new Map())).toEqual([]);
     });
   });
 });

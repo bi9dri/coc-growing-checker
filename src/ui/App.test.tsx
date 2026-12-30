@@ -233,4 +233,67 @@ describe("App コンポーネント", () => {
     });
     container.remove();
   });
+
+  test("ロール後に現在値を編集するとテーブルとEXPORT PREVIEWの古い成長結果がクリアされる", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(<App />);
+    });
+
+    const sampleBtn = [...container.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("サンプルログで試す"),
+    );
+    await act(async () => {
+      sampleBtn?.click();
+    });
+
+    const rollBtn = container.querySelector(
+      'button[aria-label="目星 を個別ロール"]',
+    ) as HTMLButtonElement | null;
+    expect(rollBtn).not.toBeNull();
+
+    await act(async () => {
+      rollBtn?.click();
+    });
+
+    const rows = [...container.querySelectorAll("tbody tr")];
+    const spotRowBefore = rows.find((r) => r.textContent?.includes("目星"));
+    expect(spotRowBefore?.textContent).toMatch(/1D100 → \d+/);
+    const previewBefore = container.querySelector(".tm-code-body pre")?.textContent ?? "";
+    expect(previewBefore).toMatch(/・目星: 1D100=\d+/);
+
+    const valueInput = container.querySelector(
+      'input[aria-label="目星 の現在値"]',
+    ) as HTMLInputElement | null;
+    expect(valueInput).not.toBeNull();
+
+    await act(async () => {
+      if (valueInput) {
+        const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+        // oxlint-disable-next-line typescript/unbound-method
+        descriptor?.set?.call(valueInput, "80");
+        valueInput.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    });
+
+    const spotRowAfter = [...container.querySelectorAll("tbody tr")].find((r) =>
+      r.textContent?.includes("目星"),
+    );
+    expect(spotRowAfter?.textContent).not.toMatch(/1D100 → \d+/);
+    expect(spotRowAfter?.textContent).not.toMatch(/✓ 成長|成長なし/);
+    expect(spotRowAfter?.textContent).toContain("80% → 80%");
+    expect(spotRowAfter?.textContent).toContain("チェック");
+
+    const previewAfter = container.querySelector(".tm-code-body pre")?.textContent ?? "";
+    const spotPreviewLine = previewAfter.split("\n").find((l) => l.startsWith("・目星"));
+    expect(spotPreviewLine).toBe("・目星");
+
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
 });

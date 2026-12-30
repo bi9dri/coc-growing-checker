@@ -100,7 +100,10 @@ export function App() {
     const baseList = collectCandidates(rolls, effectiveCheckSettings);
     return baseList.map((c) => {
       const custom = customCandidates.get(c.characterName);
-      return custom ? { ...c, candidates: custom } : c;
+      if (!custom) return c;
+      const customByName = new Map(custom.map((s) => [s.skillName, s]));
+      const knownSkills = c.knownSkills.map((s) => customByName.get(s.skillName) ?? s);
+      return { ...c, candidates: custom, knownSkills };
     });
   }, [rawLog, rolls, effectiveCheckSettings, customCandidates]);
 
