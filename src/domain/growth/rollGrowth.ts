@@ -244,6 +244,18 @@ export function rollSingleSkill(
   });
 }
 
+export function clearSkillGrowth(
+  character: CharacterCandidates,
+  skillName: string,
+  settings: GrowthSettings,
+  currentGrowths: Map<string, SkillGrowth>,
+): SkillGrowth[] {
+  const remainingExp = [...currentGrowths.values()]
+    .filter((g) => g.source === "experience" && g.skillName !== skillName)
+    .map(stripTransferBonus);
+  return finalizeGrowths(remainingExp, character, settings);
+}
+
 function applyTransfers(growths: SkillGrowth[], character: CharacterCandidates): SkillGrowth[] {
   const candidateNames = new Set(growths.map((g) => g.skillName));
   const all = [
