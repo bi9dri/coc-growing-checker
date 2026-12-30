@@ -220,6 +220,17 @@ describe("parseSkillRoll: 技能の分類", () => {
     expect(parseSkillRoll(msg(`CC<=50 【${name}】`))?.category).toBe("creditRating");
   });
 
+  test.each([
+    ["CC<=50 Credit Rating", "Credit Rating", "creditRating"],
+    ["CC<=50 credit rating check", "credit rating", "creditRating"],
+    ["CC<=10 Cthulhu Mythos", "Cthulhu Mythos", "mythos"],
+    ["CC<=10 CTHULHU MYTHOS 判定", "CTHULHU MYTHOS", "mythos"],
+  ])("括弧なしの英語2語技能名 %s を認識する", (text, expectedSkill, expectedCategory) => {
+    const roll = parseSkillRoll(msg(text));
+    expect(roll?.skillName).toBe(expectedSkill);
+    expect(roll?.category).toBe(expectedCategory);
+  });
+
   test("それ以外は skill", () => {
     expect(parseSkillRoll(msg("CC<=70 【図書館】"))?.category).toBe("skill");
     expect(parseSkillRoll(msg("CC<=70 【INTUITION】"))?.category).toBe("skill");

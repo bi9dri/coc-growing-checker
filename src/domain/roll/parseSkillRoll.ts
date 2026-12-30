@@ -62,11 +62,16 @@ const CHARACTERISTICS = new Set([
 const LUCK = new Set(["幸運", "LUCK"]);
 const MYTHOS = new Set(["クトゥルフ神話", "神話技能", "CTHULHU MYTHOS", "MYTHOS"]);
 const CREDIT_RATING = new Set(["信用", "CREDIT RATING"]);
+const MULTI_WORD_SKILLS = /^(Credit Rating|Cthulhu Mythos)(?=$|\s)/i;
 
 function extractLabel(rest: string): string {
   const open = rest.charAt(0);
   const close = BRACKETS[open];
-  if (close === undefined) return rest.split(/\s/, 1)[0] as string;
+  if (close === undefined) {
+    const multiWord = MULTI_WORD_SKILLS.exec(rest);
+    if (multiWord) return multiWord[1] as string;
+    return rest.split(/\s/, 1)[0] as string;
+  }
 
   let depth = 0;
   for (let i = 0; i < rest.length; i++) {
@@ -102,7 +107,7 @@ function parseOutcome(
   return null;
 }
 
-function categorize(baseSkill: string): SkillCategory {
+export function categorizeSkill(baseSkill: string): SkillCategory {
   const key = baseSkill
     .toUpperCase()
     .replace(/(?:\s*(?:ロール|判定|チェック))+$/, "")
@@ -141,7 +146,7 @@ export function parseSkillRoll(message: ChatMessage): SkillRoll | null {
     ...(specialization === undefined ? {} : { specialization }),
     skillValue: Number(value),
     ...outcome,
-    category: categorize(baseSkill),
+    category: categorizeSkill(baseSkill),
     secret: secret !== undefined,
   };
 }

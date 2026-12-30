@@ -292,4 +292,27 @@ describe("parseLog: オンラインセッションツール対応", () => {
     const fontHtml = "<font color='#000'>bタグなし</font>";
     expect(parseLog(fontHtml)).toEqual([]);
   });
+
+  test("プレーンテキストログに <pc> や <p> が含まれていてもテキストログとしてパースする", () => {
+    const textWithPcTag = "[main] <pc> : CC<=70 【目星】 🎲(1D100<=70) ＞ 23 ＞ ハード成功";
+    expect(parseLog(textWithPcTag)).toEqual([
+      {
+        channel: "main",
+        characterName: "<pc>",
+        text: "CC<=70 【目星】",
+        rollResult: "(1D100<=70) ＞ 23 ＞ ハード成功",
+      },
+    ]);
+
+    const textWithPTag =
+      "[main] 探索者 : <p>を確認 CC<=70 【目星】 🎲(1D100<=70) ＞ 23 ＞ ハード成功";
+    expect(parseLog(textWithPTag)).toEqual([
+      {
+        channel: "main",
+        characterName: "探索者",
+        text: "<p>を確認 CC<=70 【目星】",
+        rollResult: "(1D100<=70) ＞ 23 ＞ ハード成功",
+      },
+    ]);
+  });
 });

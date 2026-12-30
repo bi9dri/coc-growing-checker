@@ -23,15 +23,8 @@ export function parseLog(content: string): ChatMessage[] {
     return parseUdonariumXml(content);
   }
 
-  const isHtml =
-    trimmed.includes("<html") ||
-    trimmed.includes("<!DOCTYPE") ||
-    trimmed.includes("<!doctype") ||
-    trimmed.includes("<body") ||
-    trimmed.includes("<div") ||
-    trimmed.includes("<article") ||
-    trimmed.includes("<font") ||
-    trimmed.includes("<p");
+  const isHtmlDocument = /<(?:!doctype|html|body)(?=[\s>/])/i.test(trimmed);
+  const isHtml = isHtmlDocument || /<(?:div|article|font|p)(?=[\s>/])/i.test(trimmed);
 
   if (isHtml) {
     const doc = new DOMParser().parseFromString(content, "text/html");
@@ -69,7 +62,7 @@ export function parseLog(content: string): ChatMessage[] {
       return ccfoliaOld;
     }
 
-    return [];
+    return isHtmlDocument ? [] : parseTextLog(content);
   }
 
   return parseTextLog(content);

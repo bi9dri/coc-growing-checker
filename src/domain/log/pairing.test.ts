@@ -166,4 +166,38 @@ describe("pairDiceBotMessages", () => {
       },
     ]);
   });
+
+  test("複数プレイヤーの同時ロールや合間のチャット発言があっても同一キャラの未紐付け発言に紐付ける", () => {
+    const raw: RawLogMessage[] = [
+      { channel: "main", characterName: "PL1", text: "CC<=50 【目星】" },
+      { channel: "main", characterName: "PL2", text: "CC<=60 【聞き耳】" },
+      { channel: "main", characterName: "GM", text: "どうぞ" },
+      {
+        channel: "main",
+        characterName: "<BCDice：PL1>",
+        text: "(1D100<=50) ＞ 20 ＞ 成功",
+      },
+      {
+        channel: "main",
+        characterName: "<BCDice：PL2>",
+        text: "(1D100<=60) ＞ 30 ＞ 成功",
+      },
+    ];
+    const paired = pairDiceBotMessages(raw);
+    expect(paired).toEqual([
+      {
+        channel: "main",
+        characterName: "PL1",
+        text: "CC<=50 【目星】",
+        rollResult: "(1D100<=50) ＞ 20 ＞ 成功",
+      },
+      {
+        channel: "main",
+        characterName: "PL2",
+        text: "CC<=60 【聞き耳】",
+        rollResult: "(1D100<=60) ＞ 30 ＞ 成功",
+      },
+      { channel: "main", characterName: "GM", text: "どうぞ" },
+    ]);
+  });
 });

@@ -25,17 +25,23 @@ export function collectCandidates(
   rolls: SkillRoll[],
   settings: CheckSettings,
 ): CharacterCandidates[] {
-  const characters = new Map<string, { known: Map<string, SkillEntry>; eligible: Set<string> }>();
+  const characters = new Map<
+    string,
+    { known: Map<string, SkillEntry>; eligible: Set<string>; luckSkills: Set<string> }
+  >();
 
   for (const roll of rolls) {
     let character = characters.get(roll.characterName);
     if (!character) {
-      character = { known: new Map(), eligible: new Set() };
+      character = { known: new Map(), eligible: new Set(), luckSkills: new Set() };
       characters.set(roll.characterName, character);
     }
     if (roll.category !== "skill" && settings.exclude[roll.category]) continue;
 
     character.known.set(roll.skillName, toEntry(roll));
+    if (roll.category === "luck") {
+      character.luckSkills.add(roll.skillName);
+    }
 
     const outcomeMatches =
       roll.category === "luck" && settings.luckCandidateCondition === "unconditional"
@@ -51,14 +57,18 @@ export function collectCandidates(
     }
   }
 
-  return [...characters].map(([characterName, { known, eligible }]) => {
+  return [...characters].map(([characterName, { known, eligible, luckSkills }]) => {
     const shouldAddLuckToAll = !settings.exclude.luck && settings.luckCandidateCondition === "all";
-    if (shouldAddLuckToAll && !known.has("幸運")) {
-      const luckEntry: SkillEntry = { skillName: "幸運", baseSkill: "幸運", skillValue: 50 };
-      known.set("幸運", luckEntry);
-      eligible.add("幸運");
-    } else if (shouldAddLuckToAll) {
-      eligible.add("幸運");
+    if (shouldAddLuckToAll) {
+      if (luckSkills.size === 0) {
+        const luckEntry: SkillEntry = { skillName: "幸運", baseSkill: "幸運", skillValue: 50 };
+        known.set("幸運", luckEntry);
+        eligible.add("幸運");
+      } else {
+        for (const skillName of luckSkills) {
+          eligible.add(skillName);
+        }
+      }
     }
     return {
       characterName,

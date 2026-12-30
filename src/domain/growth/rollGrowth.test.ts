@@ -191,8 +191,8 @@ describe("rollGrowth: 90%到達時のSAN回復", () => {
     }
   });
 
-  test("幸運・Luck は技能ではないため 90 以上に達しても SAN 回復は振らない", () => {
-    for (const name of ["幸運", "Luck"]) {
+  test("幸運・Luck・幸運ロール は技能ではないため 90 以上に達しても SAN 回復は振らない", () => {
+    for (const name of ["幸運", "Luck", "幸運ロール", "LUCKロール"]) {
       const dice = scripted({ "1D100": [99], "1D10": [7] });
       const [growth] = rollGrowth(character([skill(name, 85)]), settings7(), 7, dice);
 

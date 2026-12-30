@@ -161,6 +161,65 @@ describe("formatCharacterExport & formatAllExport", () => {
     );
   });
 
+  test("経験チェック失敗でも波及ボーナスがある場合は波及と成長前後を出力する", () => {
+    const charC: CharacterCandidates = {
+      characterName: "黒田 誠",
+      candidates: [
+        {
+          skillName: "射撃（拳銃）",
+          baseSkill: "射撃",
+          specialization: "拳銃",
+          skillValue: 45,
+        },
+        {
+          skillName: "射撃（ライフル）",
+          baseSkill: "射撃",
+          specialization: "ライフル",
+          skillValue: 20,
+        },
+      ],
+      knownSkills: [],
+    };
+    const growths = new Map<string, SkillGrowth>([
+      [
+        "射撃（拳銃）",
+        {
+          skillName: "射撃（拳銃）",
+          baseSkill: "射撃",
+          specialization: "拳銃",
+          source: "experience",
+          before: 45,
+          after: 50,
+          check: { roll: { total: 80, text: "(1D100) ＞ 80" }, passed: true },
+          growth: { total: 5, text: "(1D10) ＞ 5" },
+          transferBonus: 0,
+        },
+      ],
+      [
+        "射撃（ライフル）",
+        {
+          skillName: "射撃（ライフル）",
+          baseSkill: "射撃",
+          specialization: "ライフル",
+          source: "experience",
+          before: 20,
+          after: 30,
+          check: { roll: { total: 10, text: "(1D100) ＞ 10" }, passed: false },
+          transferBonus: 10,
+        },
+      ],
+    ]);
+
+    const text = formatCharacterExport(charC, growths);
+    expect(text).toBe(
+      [
+        "【黒田 誠】",
+        "・射撃（拳銃）: 1D100=80 [成長] → +5% (45% → 50%)",
+        "・射撃（ライフル）: 1D100=10 [成長なし] → +10% 波及 (20% → 30%)",
+      ].join("\n"),
+    );
+  });
+
   test("formatAllExport は全員分を空行区切りでまとめる", () => {
     const charB: CharacterCandidates = {
       characterName: "霧島 玲",
