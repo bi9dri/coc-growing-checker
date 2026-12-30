@@ -188,6 +188,31 @@ describe("collectCandidates", () => {
     expect(a?.candidates.find((c) => c.skillName === "幸運")?.skillValue).toBe(65);
   });
 
+  test.each(["LUCK", "幸運ロール"])(
+    "幸運設定が all でログに %s がある場合は重複して幸運(50)を追加しない",
+    (luckName) => {
+      const rolls = [
+        roll({ skillName: "目星", baseSkill: "目星" }),
+        roll({
+          category: "luck",
+          skillName: luckName,
+          baseSkill: luckName,
+          skillValue: 65,
+          outcome: "failure",
+        }),
+      ];
+      const s = settings({
+        exclude: { ...DEFAULT_CHECK_SETTINGS.exclude, luck: false },
+        luckCandidateCondition: "all",
+      });
+      const [a] = collectCandidates(rolls, s);
+
+      expect(a?.candidates.map((c) => c.skillName)).toEqual(["目星", luckName]);
+      expect(a?.candidates.find((c) => c.skillName === luckName)?.skillValue).toBe(65);
+      expect(a?.knownSkills.map((c) => c.skillName)).toEqual(["目星", luckName]);
+    },
+  );
+
   test("シークレットダイスはデフォルトで除外し、トグルで含められる", () => {
     const rolls = [roll({ secret: true })];
 

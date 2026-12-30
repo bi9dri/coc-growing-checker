@@ -10,7 +10,7 @@ function formatGrowthLine(skillName: string, g: SkillGrowth | undefined): string
     ? `1D100=${g.check.roll.total} [${g.check.passed ? "成長" : "成長なし"}]`
     : undefined;
 
-  if (g.check && !g.check.passed) {
+  if (g.check && !g.check.passed && g.transferBonus === 0) {
     return `・${skillName}: ${checkPart}`;
   }
 

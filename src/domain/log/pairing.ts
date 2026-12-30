@@ -10,6 +10,25 @@ export interface RawLogMessage {
 
 const BCDICE_NAME_PATTERN = /^(?:<BCDice[：:](.*?)>|DiceBot\s*[：:]\s*(.*))$/i;
 
+function findPairingTarget(
+  messages: ChatMessage[],
+  channel: string,
+  targetName: string | undefined,
+): ChatMessage | undefined {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const candidate = messages[i];
+    if (
+      candidate &&
+      candidate.channel === channel &&
+      candidate.rollResult === undefined &&
+      (targetName === undefined || candidate.characterName === targetName)
+    ) {
+      return candidate;
+    }
+  }
+  return undefined;
+}
+
 export function pairDiceBotMessages(rawMessages: RawLogMessage[]): ChatMessage[] {
   const result: ChatMessage[] = [];
 
@@ -20,15 +39,10 @@ export function pairDiceBotMessages(rawMessages: RawLogMessage[]): ChatMessage[]
 
     if (isDiceBot) {
       const diceResult = raw.text;
-      const prev = result[result.length - 1];
+      const target = findPairingTarget(result, raw.channel, targetName);
 
-      if (
-        prev &&
-        prev.channel === raw.channel &&
-        prev.rollResult === undefined &&
-        (targetName === undefined || prev.characterName === targetName)
-      ) {
-        prev.rollResult = diceResult;
+      if (target) {
+        target.rollResult = diceResult;
         continue;
       }
 

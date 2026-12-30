@@ -1,4 +1,5 @@
 import type { DiceResult, DiceRoller } from "../dice/types.ts";
+import { categorizeSkill } from "../roll/parseSkillRoll.ts";
 import type { Edition } from "../roll/types.ts";
 import type { GrowthSettings } from "../settings.ts";
 import type { CharacterCandidates, SkillEntry } from "./collectCandidates.ts";
@@ -43,8 +44,7 @@ function passesExperienceCheck(roll: number, skillValue: number, edition: Editio
 }
 
 export function isSkillEligibleForSanityRecovery(baseSkill: string): boolean {
-  const normalized = baseSkill.trim().toUpperCase();
-  return normalized !== "幸運" && normalized !== "LUCK";
+  return categorizeSkill(baseSkill.trim()) !== "luck";
 }
 
 function createBaseGrowth(skill: SkillEntry): SkillGrowth {
